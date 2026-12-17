@@ -70,7 +70,7 @@ to serve files from another domain later; rows store keys, never full URLs.
 ## Website rebuilds
 
 The website (`backstageil-web`) is built from this API at build time. After every successful
-admin write (POST/PATCH/DELETE under `/api/v1/admin`, except import dry runs) the API calls the
+admin write (POST/PATCH/DELETE under `/api/v1/admin`, except import dry runs and submissions) the API calls the
 website's Vercel deploy hook (`SITE_DEPLOY_HOOK_URL`), best effort: a failed call is logged and
 the admin change is still saved. `POST /api/v1/admin/site/rebuild` forces a rebuild.
 Bulk scripts send `X-Site-Rebuild: skip` on each write and call the manual rebuild once at the

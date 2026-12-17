@@ -62,14 +62,19 @@ uv run uvicorn app.main:app --reload
 - Liveness: `GET /health`
 - Readiness (checks the database): `GET /health/ready`
 
-## Public API (read-only, published data only)
+## Public API (published data only)
 
 | Endpoint | Returns |
 |---|---|
 | `GET /api/v1/venues?q=&city=&district=&type=&limit=20&offset=0` | Paged venue list (name search, filters), sorted by name |
 | `GET /api/v1/venues/{venue_slug}` | Venue with its halls |
 | `GET /api/v1/venues/{venue_slug}/halls/{hall_slug}` | Hall technical document (fields, `field_notes`, `extras`) |
+| `GET /api/v1/venues/{venue_slug}/halls/{hall_slug}/pictures` | Hall pictures: photos, stage plans, seat maps |
+| `GET /api/v1/venues/{venue_slug}/pictures` | Photos of the venue's building, with their credit |
+| `GET /api/v1/venues/{venue_slug}/recommendations` | Places near the venue (equipment, food, lodging) |
 | `GET /api/v1/cities` | Cities that have venues, with counts |
+| `GET /api/v1/vendors`, `/vendors/{vendor_slug}` | Vendors directory: sound, lighting, DJ and effects... with logo and photos |
+| `GET /api/v1/site/snapshot` | Everything published in one response; the website build reads only this |
 | `POST /api/v1/submissions` | The website's contribution form (multipart): never published, reviewed by the admin |
 
 Successful responses may be kept by browsers for a minute (`Cache-Control: private, max-age=60`); the CDN never stores them, so the website rebuild after an admin write always reads fresh data.
@@ -104,9 +109,14 @@ Admin endpoints (all need `X-API-Key`, responses are `no-store`):
 |---|---|
 | `POST /api/v1/admin/venues/import?publish=true\|false&dry_run=` | Bulk upload (loader JSON format, max 200 items, all-or-nothing; `publish` required) |
 | `GET /api/v1/admin/venues[?published=]`, `/venues/{venue}`, `/venues/{venue}/halls/{hall}` | Read, including unpublished |
-| `PATCH /api/v1/admin/venues/{venue}`, `/venues/{venue}/halls/{hall}` | Edit only the fields sent (`null` clears; `field_notes`/`extras` replace the map) |
+| `PATCH /api/v1/admin/venues/{venue}`, `/venues/{venue}/halls/{hall}` | Edit only the fields sent (`null` clears; `field_notes`/`extras` replace the map). A hall's `slug` changes its URL: add a redirect on the website |
 | `POST .../publish`, `.../unpublish` (venue or hall) | Show / hide on the public API |
 | `DELETE /api/v1/admin/venues/{venue}?confirm={venue}`, `.../halls/{hall}?confirm={hall}` | Permanent delete (venue cascades) |
+| `GET/POST .../venues/{venue}/pictures`, `.../halls/{hall}/pictures`; `PATCH/DELETE .../pictures/{id}` | Venue and hall pictures (JPEG, PNG or WebP, 4 MB and 50 megapixels at most) |
+| `GET/POST .../venues/{venue}/recommendations`; `PATCH/DELETE .../recommendations/{id}` | Places near a venue |
+| `GET/POST /api/v1/admin/vendors`; `GET/PATCH/DELETE .../vendors/{vendor}`; `.../publish`, `.../unpublish`, `.../pictures` | Vendors, their logo and photos |
+| `GET /api/v1/admin/submissions`; `GET/PATCH/DELETE .../submissions/{id}`; `.../files/{n}` | Review what visitors sent (use `scripts.review_submissions`) |
+| `POST /api/v1/admin/site/rebuild` | Rebuild the website now. Other admin writes (except submissions) do it by themselves, unless sent with `X-Site-Rebuild: skip` |
 
 ```bash
 curl -X POST -H "X-API-Key: $ADMIN_KEY" -H 'Content-Type: application/json' \
@@ -118,6 +128,8 @@ curl -X POST -H "X-API-Key: $ADMIN_KEY" -H 'Content-Type: application/json' \
 Production runs on Vercel (region `fra1`) with controlled blue-green releases from GitHub
 Actions; previews per pull request. See [docs/deploy.md](docs/deploy.md).
 Monitoring (uptime checks, Sentry error tracking): [docs/monitoring.md](docs/monitoring.md).
+Keeping it running (checks, updates, merging, incidents), also for Claude agents:
+[docs/maintenance.md](docs/maintenance.md).
 
 ## Docker
 
@@ -140,10 +152,12 @@ uv run pre-commit run --all-files   # gitleaks, ruff, ruff format, mypy (strict)
 ```
 app/
   core/       config, logging, exceptions
-  db/         engine/session, ORM base, dependencies, models/ (cities, venues, halls, ...)
+  db/         engine/session, ORM base, dependencies, models/ (cities, venues, halls, vendors, ...)
   routes/     HTTP endpoints (health, /api/v1/...)
   schemas/    Pydantic request/response models
   services/   business logic
+migrations/   Alembic
+scripts/      seeding, loading venues, reviewing submissions, smoke test, promote
 tests/
 ```
 
