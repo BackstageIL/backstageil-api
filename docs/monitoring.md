@@ -43,7 +43,8 @@ Make sure GitHub → Settings → Notifications → **Actions** has email for fa
 
 Limits of this check:
 
-- GitHub may start scheduled runs some minutes late, so detection takes up to ~30-40 minutes.
+- GitHub runs the schedule far less often than it asks: about every 10 hours, with gaps of up to 18,
+  in December 2026. A problem can go unnoticed that long; an external monitor (below) is the fix.
 - GitHub disables schedules in a repository with no activity for 60 days (it emails before);
   re-enable under Actions → Uptime.
 - Each check touches the database, which wakes Neon PROD for a few minutes; that's why it runs every
