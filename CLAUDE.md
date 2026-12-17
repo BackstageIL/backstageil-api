@@ -70,7 +70,7 @@ merging, incidents): what you may do alone, what needs Uriel's OK, and what neve
 
 `.env`, credentials, API keys, tokens and private data (e.g. source spreadsheets with contact details)
 stay on the local machine. Only `.env.example` with variable names is committed. Deployment secrets live
-in GitHub Actions secrets / Vercel / Cloudflare. gitleaks and GitHub push protection enforce this.
+in GitHub Actions secrets / Vercel. gitleaks and GitHub push protection enforce this.
 
 ## Deployment
 
