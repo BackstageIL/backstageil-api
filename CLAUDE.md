@@ -61,6 +61,11 @@ uv run alembic revision --autogenerate -m "..."  # new migration after model cha
 3. Test before push: `uv run pytest` and `uv run pre-commit run --all-files` must pass; the PR says how it was tested.
 4. `main` is protected: PR only, the `ci` check must pass, squash merge.
 
+## Maintenance
+
+`docs/maintenance.md` is the guide for agents that keep the app running (checks, dependency updates,
+merging, incidents): what you may do alone, what needs Uriel's OK, and what never to do.
+
 ## Confidential info never goes into this repo
 
 `.env`, credentials, API keys, tokens and private data (e.g. source spreadsheets with contact details)
