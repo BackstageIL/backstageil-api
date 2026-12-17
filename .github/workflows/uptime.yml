@@ -1,6 +1,7 @@
 name: Uptime
 
-# Checks production on a schedule with the release smoke test (health, readiness, venues, cities).
+# Checks production on a schedule: the API with the release smoke test (health, readiness, venues,
+# cities), then the website (BSIL-86).
 # A failed run is the alert: GitHub emails failed scheduled runs (see docs/monitoring.md).
 
 on:
@@ -36,3 +37,10 @@ jobs:
         env:
           PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
         run: uv run python -m scripts.smoke_test "$PRODUCTION_URL"
+
+      # Plain requests, like link previews and crawlers: a firewall checkpoint answers them 429
+      - name: Website answers
+        if: ${{ !cancelled() }}
+        run: |
+          curl --fail --fail-early --silent --show-error --retry 2 --max-time 30 \
+            https://www.backstageil.com/he/ https://www.backstageil.com/sitemap-index.xml > /dev/null

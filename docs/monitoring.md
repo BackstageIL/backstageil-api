@@ -3,6 +3,7 @@
 | What | How | Alert |
 |---|---|---|
 | API up and serving data | `.github/workflows/uptime.yml` runs `scripts/smoke_test.py` against `PRODUCTION_URL` every 30 minutes (health, readiness, venues, cities; cold starts retried) | GitHub emails the failed run |
+| Website up | the same workflow requests the Hebrew home page and the sitemap; a Vercel firewall checkpoint (429) fails it too | GitHub emails the failed run |
 | Server errors | Sentry (free plan): unhandled exceptions and 5xx answers, e.g. the database being unreachable | Sentry emails new issues |
 | Releases | `deploy.yml` smoke-tests before and after the traffic switch | GitHub emails the failed run |
 | Logs | JSON logs on stdout → Vercel dashboard → Logs (kept only briefly on Hobby) | none |
@@ -42,12 +43,12 @@ Make sure GitHub → Settings → Notifications → **Actions** has email for fa
 
 Limits of this check:
 
-- GitHub may start scheduled runs some minutes late, so detection takes up to ~30-40 minutes.
+- GitHub runs the schedule far less often than it asks: about every 10 hours, with gaps of up to 18,
+  in December 2026. A problem can go unnoticed that long; an external monitor (below) is the fix.
 - GitHub disables schedules in a repository with no activity for 60 days (it emails before);
   re-enable under Actions → Uptime.
 - Each check touches the database, which wakes Neon PROD for a few minutes; that's why it runs every
   30 minutes, not every minute.
 
 Optional faster checks: a free external monitor (Better Stack or UptimeRobot, every 3-5 minutes)
-on `GET /health`, which doesn't touch the database, so it costs nothing on Neon. The website gets its
-own monitor once it is live (BSIL-29).
+on `GET /health`, which doesn't touch the database, so it costs nothing on Neon.
