@@ -3,6 +3,7 @@
 | What | How | Alert |
 |---|---|---|
 | API up and serving data | `.github/workflows/uptime.yml` runs `scripts/smoke_test.py` against `PRODUCTION_URL` every 30 minutes (health, readiness, venues, cities; cold starts retried) | GitHub emails the failed run |
+| Website up | the same workflow requests the Hebrew home page and the sitemap; a Vercel firewall checkpoint (429) fails it too | GitHub emails the failed run |
 | Server errors | Sentry (free plan): unhandled exceptions and 5xx answers, e.g. the database being unreachable | Sentry emails new issues |
 | Releases | `deploy.yml` smoke-tests before and after the traffic switch | GitHub emails the failed run |
 | Logs | JSON logs on stdout → Vercel dashboard → Logs (kept only briefly on Hobby) | none |
@@ -49,5 +50,4 @@ Limits of this check:
   30 minutes, not every minute.
 
 Optional faster checks: a free external monitor (Better Stack or UptimeRobot, every 3-5 minutes)
-on `GET /health`, which doesn't touch the database, so it costs nothing on Neon. The website gets its
-own monitor once it is live (BSIL-29).
+on `GET /health`, which doesn't touch the database, so it costs nothing on Neon.
