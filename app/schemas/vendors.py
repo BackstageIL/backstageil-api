@@ -1,6 +1,6 @@
 """Vendors directory (BSIL-79): public view, admin view and admin edits."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -51,6 +51,7 @@ class AdminVendor(BaseModel):
     website: str | None
     whatsapp: bool
     is_published: bool
+    listed_until: date | None  # last day of the listing; empty = no limit
     display_order: int
     logo: AdminPicture | None
     pictures: list[AdminPicture]
@@ -74,6 +75,7 @@ class VendorCreate(BaseModel):
     email: BusinessEmail | None = None
     website: Website | None = None
     whatsapp: bool = True
+    listed_until: date | None = None
     display_order: int = Field(default=0, ge=0, le=32767)
 
 
@@ -95,6 +97,7 @@ class VendorPatch(BaseModel):
     email: BusinessEmail | None = None
     website: Website | None = None
     whatsapp: bool | None = None
+    listed_until: date | None = None
     display_order: int | None = Field(default=None, ge=0, le=32767)
 
     @model_validator(mode="after")

@@ -1,3 +1,4 @@
+from datetime import date
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
@@ -5,6 +6,7 @@ from sqlalchemy import (
     ARRAY,
     Boolean,
     CheckConstraint,
+    Date,
     SmallInteger,
     String,
     Text,
@@ -73,6 +75,8 @@ class Vendor(TimestampMixin, Base):
     # Show a WhatsApp button for the phone (BSIL-95); off when the vendor doesn't use it
     whatsapp: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
     is_published: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # Last day of the listing (Israel time), never shown; empty = no limit (BSIL-95)
+    listed_until: Mapped[date | None] = mapped_column(Date)
     display_order: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
 
     pictures: Mapped[list[VendorPicture]] = relationship(

@@ -1,15 +1,19 @@
 """
 Vendors directory (BSIL-79): public list and page, admin edits, logo and photos.
 
-A vendor is never tied to a venue. Pictures go through the same processing as hall pictures
-(WebP, no metadata) under their own prefix `vendor-pictures/`; at most one is the logo.
+A vendor is never tied to a venue. The public sees a vendor while it is published and its listing
+period is not over: `listed_until` (the last day, Israel time) is empty or not yet past. Expiry is
+decided when the list is read, so nothing has to run on a schedule (BSIL-95).
+
+Pictures go through the same processing as hall pictures (WebP, no metadata) under their own
+prefix `vendor-pictures/`; at most one is the logo.
 """
 
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import (
@@ -27,11 +31,17 @@ from app.schemas.vendors import Vendor as PublicVendor
 from app.services.picture_processing import file_keys
 from app.services.picture_storage import PictureStorage
 from app.services.pictures import MAX_UPLOAD_BYTES, process_and_store, to_model
+from app.services.recommendations import israel_today
 
 MAX_PHOTOS_PER_VENDOR = 8  # besides the logo
 _MAX_DISPLAY_ORDER = 32767
 _PUBLIC_ORDER = (Vendor.display_order, func.lower(Vendor.name), Vendor.id)
 _PICTURE_ORDER = (VendorPicture.display_order, VendorPicture.id)
+
+
+def _listed_now() -> ColumnElement[bool]:
+    until = Vendor.listed_until
+    return and_(Vendor.is_published, or_(until.is_(None), until >= israel_today()))
 
 
 async def _pictures_by_vendor(
@@ -82,6 +92,7 @@ def admin_view(
     return AdminVendor(
         **_fields(vendor),
         is_published=vendor.is_published,
+        listed_until=vendor.listed_until,
         display_order=vendor.display_order,
         logo=to_model(logo, base_url, AdminPicture) if logo else None,
         pictures=[to_model(p, base_url, AdminPicture) for p in pictures if not p.is_logo],
@@ -93,7 +104,7 @@ def admin_view(
 async def published_vendors(session: AsyncSession, *, base_url: str | None) -> list[PublicVendor]:
     """Every published vendor, by display order then name (2 queries, whatever the count)."""
     vendors = list(
-        await session.scalars(select(Vendor).where(Vendor.is_published).order_by(*_PUBLIC_ORDER))
+        await session.scalars(select(Vendor).where(_listed_now()).order_by(*_PUBLIC_ORDER))
     )
     pictures = await _pictures_by_vendor(session, (v.id for v in vendors))
     return [public_view(v, pictures[v.id], base_url) for v in vendors]
@@ -102,7 +113,7 @@ async def published_vendors(session: AsyncSession, *, base_url: str | None) -> l
 async def find_vendor(session: AsyncSession, slug: str, *, published_only: bool) -> Vendor:
     query = select(Vendor).where(Vendor.slug == slug)
     if published_only:
-        query = query.where(Vendor.is_published)
+        query = query.where(_listed_now())
     vendor = await session.scalar(query)
     if vendor is None:
         raise VendorNotFoundError(slug)

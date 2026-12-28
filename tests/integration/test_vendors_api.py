@@ -23,6 +23,7 @@ from app.db.dependencies import get_session
 from app.db.models import Vendor, VendorPicture
 from app.main import create_app
 from app.services.picture_storage import get_optional_picture_storage, get_picture_storage
+from app.services.recommendations import israel_today
 from app.services.vendors import MAX_PHOTOS_PER_VENDOR
 
 pytestmark = pytest.mark.anyio
@@ -243,6 +244,45 @@ async def test_patch_sets_and_clears_the_website_and_whatsapp(client: httpx2.Asy
     assert cleared.json()["whatsapp"] is False
 
 
+@pytest.mark.parametrize(
+    ("listed_until", "shown"),
+    [(None, True), ("2999-12-31", True), ("today", True), ("2000-01-01", False)],
+)
+async def test_a_vendor_is_public_until_the_last_day_of_its_listing(
+    client: httpx2.AsyncClient, listed_until: str | None, shown: bool
+) -> None:
+    """BSIL-95: `listed_until` is the last day shown (Israel time); empty = no limit."""
+    last_day = israel_today().isoformat() if listed_until == "today" else listed_until
+    await create(client, listed_until=last_day)
+    await publish(client)
+
+    page = await client.get(f"{PUBLIC}/{SLUG}")
+    listed = ours((await client.get(PUBLIC)).json())
+    snapshot = ours((await client.get("/api/v1/site/snapshot")).json()["vendors"])
+    admin = (await client.get(f"{ADMIN}/{SLUG}", headers=AUTH)).json()
+
+    assert page.status_code == (200 if shown else 404)
+    assert (SLUG in listed) is shown
+    assert (SLUG in snapshot) is shown
+    assert admin["listed_until"] == last_day
+    if shown:
+        assert "listed_until" not in page.json()  # never shown to visitors
+
+
+async def test_patch_changes_and_clears_the_listing_end(client: httpx2.AsyncClient) -> None:
+    await create(client, listed_until="2000-01-01")
+    await publish(client)
+
+    extended = await client.patch(
+        f"{ADMIN}/{SLUG}", json={"listed_until": "2999-12-31"}, headers=AUTH
+    )
+    assert extended.json()["listed_until"] == "2999-12-31"
+    assert (await client.get(f"{PUBLIC}/{SLUG}")).status_code == 200
+
+    cleared = await client.patch(f"{ADMIN}/{SLUG}", json={"listed_until": None}, headers=AUTH)
+    assert cleared.json()["listed_until"] is None
+
+
 # --- validation ---------------------------------------------------------------------------------
 
 
@@ -263,6 +303,7 @@ async def test_patch_sets_and_clears_the_website_and_whatsapp(client: httpx2.Asy
         {"website": "ftp://zqv.example"},
         {"website": "https://zqv"},
         {"website": "https://zqv.example/" + "a" * 300},
+        {"listed_until": "end of 2027"},
         {"whatsapp": None},
     ],
 )

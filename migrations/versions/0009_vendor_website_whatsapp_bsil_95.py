@@ -1,4 +1,4 @@
-"""vendors: website and the WhatsApp button setting (BSIL-95)
+"""vendors: website, the WhatsApp button setting and the listing end date (BSIL-95)
 
 Revision ID: 0009
 Revises: 0008
@@ -25,8 +25,10 @@ def upgrade() -> None:
         "vendors",
         sa.Column("whatsapp", sa.Boolean(), server_default=sa.text("true"), nullable=False),
     )
+    op.add_column("vendors", sa.Column("listed_until", sa.Date(), nullable=True))
 
 
 def downgrade() -> None:
+    op.drop_column("vendors", "listed_until")
     op.drop_column("vendors", "whatsapp")
     op.drop_column("vendors", "website")
