@@ -1,7 +1,17 @@
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
-from sqlalchemy import ARRAY, Boolean, CheckConstraint, SmallInteger, String, Text, false, text
+from sqlalchemy import (
+    ARRAY,
+    Boolean,
+    CheckConstraint,
+    SmallInteger,
+    String,
+    Text,
+    false,
+    text,
+    true,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -59,6 +69,9 @@ class Vendor(TimestampMixin, Base):
     )
     phone: Mapped[str | None] = mapped_column(String(30))  # business phone, given for publication
     email: Mapped[str | None] = mapped_column(String(254))  # business email, given for publication
+    website: Mapped[str | None] = mapped_column(String(300))  # the vendor's own site (BSIL-95)
+    # Show a WhatsApp button for the phone (BSIL-95); off when the vendor doesn't use it
+    whatsapp: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
     is_published: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     display_order: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
 

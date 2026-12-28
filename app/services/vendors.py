@@ -59,6 +59,8 @@ def _fields(vendor: Vendor) -> dict[str, Any]:
         "districts": vendor.districts,
         "phone": vendor.phone,
         "email": vendor.email,
+        "website": vendor.website,
+        "whatsapp": vendor.whatsapp,
     }
 
 
